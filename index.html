@@ -1,0 +1,159 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Life Tracker</title>
+
+<link rel="manifest" href="manifest.json">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {background:#0b0f14;color:white;font-family:Arial;text-align:center;}
+input,button{padding:8px;margin:5px;border:1px solid cyan;background:black;color:cyan;}
+table{margin:10px auto;border-collapse:collapse;width:95%;}
+th,td{border:1px solid cyan;padding:5px;}
+.box{cursor:pointer;}
+.week{border:2px solid cyan;margin:10px;padding:10px;}
+.score{color:cyan;}
+</style>
+
+</head>
+
+<body>
+
+<h2>🔥 LIFE TRACKER 🔥</h2>
+
+<input id="month" placeholder="Month" oninput="saveMonth()">
+<button onclick="resetAll()">Reset</button>
+
+<h3 id="m"></h3>
+
+<div id="app"></div>
+
+<canvas id="chart" width="300" height="200"></canvas>
+
+<script>
+
+let tasks=[
+"5 કલાક અભ્યાસ",
+"પોર્ન નહીં",
+"કસરત",
+"ઈતર વાંચન",
+"નેગેટિવિટી નહીં",
+"માથાની દવા",
+"મોઢાની દવા",
+"નાહી ને સૂવું"
+];
+
+// LOAD MONTH
+let m=localStorage.getItem("m");
+if(m){month.value=m;document.getElementById("m").innerHTML="📅 "+m;}
+
+function saveMonth(){
+localStorage.setItem("m",month.value);
+document.getElementById("m").innerHTML="📅 "+month.value;
+}
+
+// CREATE UI
+function load(){
+let h="";
+
+for(let w=1;w<=4;w++){
+h+=`<div class='week'><h3>Week ${w}</h3><table>`;
+h+="<tr><th>No</th><th>Task</th>";
+
+for(let d=1;d<=7;d++)h+=`<th>${d}</th>`;
+h+="</tr>";
+
+for(let i=0;i<tasks.length;i++){
+h+=`<tr><td>${i+1}</td><td>${tasks[i]}</td>`;
+
+for(let j=0;j<7;j++){
+let k="w"+w+i+j;
+let v=localStorage.getItem(k)=="1"?"✔":"☐";
+h+=`<td class="box" onclick="toggle(this,'${k}')">${v}</td>`;
+}
+
+h+="</tr>";
+}
+
+h+=`</table><div class='score' id='s${w}'>Week ${w}: 0%</div></div>`;
+}
+
+app.innerHTML=h;
+}
+
+// TOGGLE
+function toggle(el,k){
+if(el.innerHTML=="☐"){el.innerHTML="✔";localStorage.setItem(k,"1");}
+else{el.innerHTML="☐";localStorage.setItem(k,"0");}
+calc();
+}
+
+// RESET
+function resetAll(){
+if(confirm("Reset?")){localStorage.clear();location.reload();}
+}
+
+// CALCULATE
+function calc(){
+
+let weeks=document.querySelectorAll(".week");
+
+let total=0, max=0;
+
+weeks.forEach((w,i)=>{
+let boxes=w.querySelectorAll(".box");
+let c=0;
+
+boxes.forEach(b=>{if(b.innerHTML=="✔") c++;});
+
+let m=c*10;
+let mx=boxes.length*10;
+
+let p=((m/mx)*100).toFixed(1);
+
+document.getElementById("s"+(i+1)).innerHTML=`Week ${i+1}: ${p}%`;
+
+total+=m;
+max+=mx;
+});
+
+let final=((total/max)*100).toFixed(1);
+
+document.getElementById("final").innerHTML="🔥 Monthly: "+final+"%";
+
+drawGraph(final);
+}
+
+// GRAPH
+function drawGraph(p){
+
+new Chart(document.getElementById("chart"), {
+type:'doughnut',
+data:{
+labels:["Done","Left"],
+datasets:[{
+data:[p,100-p]
+}]
+}
+});
+
+}
+
+// INIT
+load();
+calc();
+
+// SERVICE WORKER
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('sw.js');
+}
+
+</script>
+
+<div id="final" class="score">Monthly: 0%</div>
+
+</body>
+</html>
